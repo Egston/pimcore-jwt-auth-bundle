@@ -1,0 +1,59 @@
+{
+    "name": "yageo/pimcore-jwt-auth-bundle",
+    "type": "symfony-bundle",
+    "description": "JWT authentication bundle for Pimcore 11 — login endpoint, JWKS, and stateless API firewall",
+    "license": "GPL-3.0-or-later",
+    "require": {
+        "php": "^8.1",
+        "pimcore/pimcore": "^11.0",
+        "lexik/jwt-authentication-bundle": "^2.20",
+        "symfony/framework-bundle": "^6.2"
+    },
+    "suggest": {
+        "symfony/rate-limiter": "Required by your app's security.yaml if you enable login_throttling on the jwt_login firewall."
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5",
+        "symfony/http-foundation": "^6.2",
+        "friendsofphp/php-cs-fixer": "^3.0",
+        "phpstan/phpstan": "^1.12",
+        "phpstan/phpstan-symfony": "^1.4",
+        "phpmd/phpmd": "^2.15",
+        "symfony/phpunit-bridge": "^6.4|^7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Yageo\\JwtAuthBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Yageo\\JwtAuthBundle\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "cs:fix": "vendor/bin/php-cs-fixer fix",
+        "cs:check": "vendor/bin/php-cs-fixer fix --dry-run --diff",
+        "stan": "vendor/bin/phpstan analyse --memory-limit=-1",
+        "md": "vendor/bin/phpmd src text phpmd.xml",
+        "lint": ["@cs:check", "@stan"],
+        "ci": ["@lint", "@test"]
+    },
+    "scripts-descriptions": {
+        "test": "Run unit tests",
+        "cs:fix": "Fix code style (PHP CS Fixer)",
+        "cs:check": "Check code style without modifying files",
+        "stan": "Run static analysis (PHPStan level 6)",
+        "md": "Report complexity hotspots (phpmd) — informational, not a CI gate",
+        "lint": "Run all CI checks: code style + static analysis",
+        "ci": "Full CI pipeline: lint + tests"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.0.x-dev"
+        }
+    }
+}

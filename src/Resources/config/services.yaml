@@ -1,0 +1,12 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    Yageo\JwtAuthBundle\Security\:
+        resource: '../../Security/'
+
+    Yageo\JwtAuthBundle\Controller\:
+        resource: '../../Controller/'
+        tags: ['controller.service_arguments']

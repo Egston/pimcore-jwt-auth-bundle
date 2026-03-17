@@ -1,0 +1,3 @@
+yageo_jwt_auth_controllers:
+    resource: '../../Controller/'
+    type: attribute
