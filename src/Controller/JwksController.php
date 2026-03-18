@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Yageo\JwtAuthBundle\Controller;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,6 +21,7 @@ class JwksController extends AbstractController
     public function __construct(
         #[Autowire(env: 'resolve:JWT_PUBLIC_KEY')]
         private readonly string $publicKeyPath,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -28,17 +30,38 @@ class JwksController extends AbstractController
     {
         $pem = @file_get_contents($this->publicKeyPath);
         if ($pem === false) {
-            throw new \RuntimeException(sprintf('JWT public key not readable at "%s". Run key-gen first.', $this->publicKeyPath));
+            $this->logger->error('JWT public key not readable at "{path}". Generate keys with: openssl genrsa -out config/jwt/private.pem 4096 && openssl rsa -pubout -in config/jwt/private.pem -out config/jwt/public.pem', [
+                'path' => $this->publicKeyPath,
+            ]);
+
+            return new JsonResponse(
+                ['error' => 'JWT keys not configured. See application log for details.'],
+                Response::HTTP_SERVICE_UNAVAILABLE,
+            );
         }
 
         $key = openssl_pkey_get_public($pem);
         if ($key === false) {
-            throw new \RuntimeException('JWT public key file is not a valid PEM public key.');
+            $this->logger->error('JWT public key at "{path}" is not a valid PEM public key.', [
+                'path' => $this->publicKeyPath,
+            ]);
+
+            return new JsonResponse(
+                ['error' => 'JWT key configuration error. See application log for details.'],
+                Response::HTTP_SERVICE_UNAVAILABLE,
+            );
         }
 
         $details = openssl_pkey_get_details($key);
         if ($details === false || !isset($details['rsa'])) {
-            throw new \RuntimeException('JWT public key is not an RSA key — only RS256 is supported.');
+            $this->logger->error('JWT public key at "{path}" is not an RSA key — only RS256 is supported.', [
+                'path' => $this->publicKeyPath,
+            ]);
+
+            return new JsonResponse(
+                ['error' => 'JWT key configuration error. See application log for details.'],
+                Response::HTTP_SERVICE_UNAVAILABLE,
+            );
         }
 
         // base64url-encode the modulus and exponent (RFC 7518 §6.3)
