@@ -468,6 +468,24 @@ The `api_login_check` route declaration in `routes.yaml` solves this: the route 
 
 > Note: `kid` is hardcoded to `"1"`. Zero-downtime rotation (serving both old and new key simultaneously) is not supported in the current implementation.
 
+## Graceful degradation
+
+The bundle is designed to not crash the application when RSA keys are missing. This
+allows you to install and deploy the bundle before generating keys:
+
+- **Container compilation / cache warmup** — succeeds without key files. The env vars
+  (`JWT_SECRET_KEY`, `JWT_PUBLIC_KEY`) resolve to file paths at compile time; the files
+  themselves are only read at runtime.
+- **`GET /.well-known/jwks.json`** — returns `503 Service Unavailable` with a JSON error
+  body and logs the problem via the application logger. No stack trace is exposed.
+- **`POST /api/login_check`** — Lexik returns `500` because it cannot read the private
+  key to sign a token. This is expected; generate keys to resolve.
+- **`GET /api/*`** — Lexik returns `401` because it cannot verify the Bearer token
+  signature without the public key.
+
+Once you generate the keys and clear the cache, all endpoints work immediately without
+a pod restart (PHP-FPM reads the key files on each request).
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
@@ -476,7 +494,7 @@ The `api_login_check` route declaration in `routes.yaml` solves this: the route 
 | `POST /api/login_check` → 500 "No password hasher" | `password_hashers` missing or misconfigured in `security.yaml` | Use `id: Yageo\JwtAuthBundle\Security\PimcoreAdminPasswordHasher` — not `algorithm: auto` |
 | `POST /api/login_check` → 401 with correct credentials | `algorithm: auto` used instead of `id:` in `password_hashers` | Replace with `id: Yageo\JwtAuthBundle\Security\PimcoreAdminPasswordHasher` (see step 6) |
 | `POST /api/login_check` → 401 "Invalid credentials" | Wrong credentials or inactive user | Verify credentials and user status in Pimcore Admin |
-| `GET /.well-known/jwks.json` → 500 "not readable" | PEM file missing or wrong path | Check `JWT_PUBLIC_KEY` env var and file permissions |
+| `GET /.well-known/jwks.json` → 503 | PEM file missing or wrong path | Generate keys (step 2); check `JWT_PUBLIC_KEY` env var and file permissions |
 | `GET /api/*` → 401 "Expired JWT Token" | Token TTL exceeded | Re-authenticate |
 | `GET /api/*` → 401 "Invalid JWT Token" | Key mismatch after rotation | Re-authenticate; flush downstream JWKS caches if tokens still rejected |
 
