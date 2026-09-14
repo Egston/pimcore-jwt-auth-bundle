@@ -14,6 +14,9 @@ return (new PhpCsFixer\Config())
         'yoda_style' => false,
         // @Symfony enforces no spaces around . — override to keep readable spacing
         'concat_space' => ['spacing' => 'one'],
+        // @Symfony downcases tag descriptions and strips their trailing period; ours are
+        // sentences carrying a unit or a precondition, so keep them readable
+        'phpdoc_annotation_without_dot' => false,
         // Explicit additions on top of the above
         'declare_strict_types' => true,
         'strict_param' => true,
