@@ -212,6 +212,18 @@ firewalls:
 
 If you skip this step the rest of the bundle works normally; only brute-force protection is absent.
 
+#### Logins relayed by a proxy
+
+Symfony counts attempts per client address. When a proxy relays the logins, every attempt arrives from the proxy's address, so all its clients share one counter and a few failed attempts lock all of them out. List the proxy's address in `JWT_LOGIN_TRUSTED_PROXIES`, comma-separated, CIDR ranges allowed:
+
+```bash
+JWT_LOGIN_TRUSTED_PROXIES=192.0.2.10
+```
+
+A login from a listed address is then counted against the client the proxy names in `X-Forwarded-For`: the entry left of the proxy's rightmost entry. Logins from any other address are counted as before, and nothing outside the `jwt_login` throttling reads the setting. Leave it unset when no proxy relays the logins. A firewall without `login_throttling` ignores it.
+
+**Set it only when a load balancer or another hop stands between the proxy and your web server.** That hop must append the proxy's address to `X-Forwarded-For`, and the web server must take the client address from that header. If the proxy connects to the web server directly, leave the setting unset. Nothing appends the proxy's address then, so a client can write it into the header itself and choose the address that its attempts are counted against.
+
 ## Usage
 
 ### Obtain a token
