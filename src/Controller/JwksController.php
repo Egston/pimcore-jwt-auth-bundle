@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Annotation\Route;
 
 /**
  * Exposes the RSA public key in JWKS format so that downstream services
- * (e.g. pimcore-cache Rust proxy) can verify JWT signatures locally
+ * (e.g. an API proxy) can verify JWT signatures locally
  * without a round-trip to Pimcore on every request.
  */
 class JwksController extends AbstractController
