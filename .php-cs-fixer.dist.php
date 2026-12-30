@@ -11,7 +11,7 @@ return (new PhpCsFixer\Config())
         '@PSR12' => true,
         '@Symfony' => true,
         // @Symfony includes yoda_style which contradicts PSR's spirit of plain readable code
-        'yoda_style' => false,
+        'yoda_style' => ['equal' => false, 'identical' => false],
         // @Symfony enforces no spaces around . — override to keep readable spacing
         'concat_space' => ['spacing' => 'one'],
         // @Symfony downcases tag descriptions and strips their trailing period; ours are
